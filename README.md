@@ -1,1 +1,0 @@
-# Sponge Bros Auto Detailing
