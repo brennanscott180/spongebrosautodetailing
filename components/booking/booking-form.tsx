@@ -10,7 +10,6 @@ import { AddOnsStep } from "./steps/addons-step"
 import { DateTimeStep } from "./steps/datetime-step"
 import { LocationStep } from "./steps/location-step"
 import { PersonalStep } from "./steps/personal-step"
-import { PaymentStep } from "./steps/payment-step"
 import { SummaryStep } from "./steps/summary-step"
 import { type BookingData } from "@/lib/booking-types"
 import { ArrowLeft, ArrowRight, Check, Loader2, UserCheck, X } from "lucide-react"
@@ -31,7 +30,6 @@ const STEPS = [
   "Date/Time",
   "Location",
   "Contact",
-  "Payment",
   "Summary",
 ]
 
@@ -44,8 +42,6 @@ export function BookingForm({ onComplete }: BookingFormProps) {
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [savedInfo, setSavedInfo] = useState<SavedCustomerInfo | null>(null)
   const [showSavedInfoBanner, setShowSavedInfoBanner] = useState(false)
-  const [stripeCustomerId, setStripeCustomerId] = useState<string | null>(null)
-  const [paymentMethodId, setPaymentMethodId] = useState<string | null>(null)
   const [data, setData] = useState<BookingData>({
     vehicle: { make: "", model: "", year: "", type: "", subType: "" },
     serviceType: "",
@@ -129,8 +125,6 @@ export function BookingForm({ onComplete }: BookingFormProps) {
       case 7:
         return data.personal.name && data.personal.phone && data.personal.email
       case 8:
-        return paymentMethodId !== null // Card must be saved
-      case 9:
         return true
       default:
         return false
@@ -138,7 +132,7 @@ export function BookingForm({ onComplete }: BookingFormProps) {
   }
 
   const handleNext = () => {
-    if (currentStep < 9) {
+    if (currentStep < 8) {
       setCurrentStep(currentStep + 1)
     }
   }
@@ -165,11 +159,7 @@ export function BookingForm({ onComplete }: BookingFormProps) {
       const response = await fetch("/api/calendar/book", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          ...data,
-          stripeCustomerId,
-          paymentMethodId,
-        }),
+        body: JSON.stringify(data),
       })
       
       const result = await response.json()
@@ -194,7 +184,7 @@ export function BookingForm({ onComplete }: BookingFormProps) {
 
   return (
     <div className="mx-auto w-full max-w-4xl">
-      <ProgressBar currentStep={currentStep} totalSteps={9} steps={STEPS} />
+      <ProgressBar currentStep={currentStep} totalSteps={8} steps={STEPS} />
 
       {/* Saved Customer Info Banner */}
       {showSavedInfoBanner && savedInfo && (
@@ -282,18 +272,7 @@ export function BookingForm({ onComplete }: BookingFormProps) {
             onChange={(personal) => setData({ ...data, personal })}
           />
         )}
-        {currentStep === 8 && (
-          <PaymentStep
-            customerEmail={data.personal.email}
-            customerName={data.personal.name}
-            onCardSaved={(customerId, pmId) => {
-              setStripeCustomerId(customerId)
-              setPaymentMethodId(pmId)
-            }}
-            isCardSaved={paymentMethodId !== null}
-          />
-        )}
-        {currentStep === 9 && <SummaryStep data={data} />}
+        {currentStep === 8 && <SummaryStep data={data} />}
 
         <div className="mt-8 flex items-center justify-between gap-4">
           <Button
@@ -306,7 +285,7 @@ export function BookingForm({ onComplete }: BookingFormProps) {
             Back
           </Button>
 
-          {currentStep < 9 ? (
+          {currentStep < 8 ? (
             <Button onClick={handleNext} disabled={!canProceed()} className="gap-2 bg-[#302c2c] text-white hover:bg-[#302c2c]/80">
               Next
               <ArrowRight className="h-4 w-4" />
